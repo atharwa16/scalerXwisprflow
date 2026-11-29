@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apna Hisaab</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <div id="app" class="app-shell">
+
+    <!-- SCREEN 1: LANGUAGE -->
+    <section id="screen-language" class="screen hidden" aria-label="Choose your language">
+      <header class="lang-header">
+        <h1 class="brand-title">Apna Hisaab</h1>
+        <p id="lang-tagline" class="tagline" lang="hi">आप बस बोलिए, हिसाब हम रखेंगे।</p>
+      </header>
+
+      <div id="lang-primary-panel" class="lang-panel">
+        <p id="lang-prompt" class="section-prompt">Choose your language</p>
+        <div class="lang-buttons">
+          <button type="button" class="btn btn-primary lang-choice" data-lang="hi" data-speech="hi-IN" data-label="Hindi">
+            <span lang="hi">हिन्दी</span> (Hindi)
+          </button>
+          <button type="button" class="btn btn-primary lang-choice" data-lang="mr" data-speech="mr-IN" data-label="Marathi">
+            <span lang="mr">मराठी</span> (Marathi)
+          </button>
+          <button type="button" class="btn btn-primary lang-choice" data-lang="kn" data-speech="kn-IN" data-label="Kannada">
+            <span lang="kn">ಕನ್ನಡ</span> (Kannada)
+          </button>
+          <button type="button" class="btn btn-primary lang-choice" data-lang="en" data-speech="en-IN" data-label="English">
+            English
+          </button>
+          <button type="button" id="open-other-langs-btn" class="btn btn-outline">
+            Other / more languages
+          </button>
+        </div>
+        <p id="lang-footnote" class="lang-footnote">Each label is in its own script</p>
+      </div>
+
+      <div id="lang-other-panel" class="lang-panel hidden">
+        <div class="panel-top-row">
+          <button type="button" id="close-other-langs-btn" class="text-link">&lt; Back</button>
+          <span id="lang-more-title" class="panel-title">More languages</span>
+        </div>
+        <input
+          type="search"
+          id="lang-search-input"
+          class="text-input search-input"
+          placeholder="Search language..."
+          aria-label="Search language"
+        >
+        <div id="other-lang-list" class="other-lang-list"></div>
+      </div>
+
+      <!-- ONE-TIME WISPR FLOW SETUP CARD -->
+      <div id="setup-card" class="setup-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="setup-title">
+        <div class="setup-card">
+          <h2 id="setup-title" class="setup-heading">Wispr Flow Setup</h2>
+          <ol class="setup-steps">
+            <li id="setup-step-1">Install <strong>Wispr Flow</strong> on your phone or laptop.</li>
+            <li id="setup-step-2">In Flow, choose <strong>Hinglish</strong> (or your language).</li>
+            <li id="setup-step-3">Tap the <strong>Bolo</strong> box, hold Flow's button and speak.</li>
+          </ol>
+          <p id="setup-alt-text" class="setup-alt">No Flow? Tap the big mic or type.</p>
+          <div class="setup-actions">
+            <button type="button" id="setup-done-btn" class="btn btn-primary">Samajh gaya</button>
+            <button type="button" id="setup-skip-btn" class="btn btn-outline">Skip</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 2: MAIN VOICE SCREEN -->
+    <section id="screen-main" class="screen hidden" aria-label="Voice accountant">
+      <header class="main-header">
+        <div class="brand-wrap">
+          <h1 class="brand-title-sm">Apna Hisaab</h1>
+          <span id="smart-mode-badge" class="mode-badge hidden">Smart mode: key not set</span>
+        </div>
+        <div class="header-right">
+          <button type="button" id="lang-chip-btn" class="lang-chip" aria-label="Change language">
+            <span id="lang-chip-label">Hindi</span> &#9662;
+          </button>
+          <button type="button" id="logout-btn" class="logout-btn" aria-label="Logout" title="Logout">
+            &#x2715;
+          </button>
+        </div>
+      </header>
+
+      <div class="bolo-row">
+        <input
+          type="text"
+          id="bolo-input"
+          class="bolo-input"
+          placeholder="Bolo..."
+          autocomplete="off"
+          autocapitalize="off"
+          spellcheck="false"
+          tabindex="1"
+          aria-label="Bolo text box"
+        >
+        <button type="button" id="send-btn" class="btn-send" tabindex="2" aria-label="Send">
+          Send
+        </button>
+      </div>
+
+      <div id="storage-warning" class="inline-warning hidden">
+        Storage unavailable — keeping trips in this session only.
+      </div>
+
+      <div id="transcript-box" class="transcript-box" aria-live="polite"></div>
+
+      <div id="reply-box" class="reply-box hidden" aria-live="polite">
+        <p id="reply-text" class="reply-text"></p>
+        <div id="reply-metrics" class="reply-metrics hidden"></div>
+      </div>
+
+      <div id="mic-wrap" class="mic-wrap">
+        <button
+          type="button"
+          id="mic-btn"
+          class="mic-btn state-idle"
+          tabindex="3"
+          aria-label="Tap and speak"
+        >
+          <span class="mic-ring" aria-hidden="true"></span>
+          <span id="mic-icon-slot" class="mic-icon-slot" aria-hidden="true">
+            <svg class="mic-svg" viewBox="0 0 24 24" fill="currentColor" width="72" height="72">
+              <path d="M12 14c1.66 0 3-1.34 3-3V5c0-1.66-1.34-3-3-3S9 3.34 9 5v6c0 1.66 1.34 3 3 3zm5-3c0 2.76-2.24 5-5 5s-5-2.24-5-5H5c0 3.53 2.61 6.43 6 6.92V21h2v-3.08c3.39-.49 6-3.39 6-6.92h-2z"/>
+            </svg>
+          </span>
+          <span id="mic-spinner" class="mic-spinner hidden" aria-hidden="true"></span>
+          <span id="mic-label" class="mic-label">Dabaiye aur boliye</span>
+        </button>
+      </div>
+
+      <div id="confirm-card" class="confirm-card hidden" aria-live="polite">
+        <div id="confirm-route" class="confirm-route"></div>
+        <div id="confirm-amounts" class="confirm-amounts"></div>
+        <div id="confirm-question" class="confirm-question"></div>
+        <div class="confirm-actions">
+          <button type="button" id="haan-btn" class="btn btn-haan" tabindex="4" aria-label="Haan, confirm">
+            Haan
+          </button>
+          <button type="button" id="nahi-btn" class="btn btn-nahi" tabindex="5" aria-label="Nahi, cancel">
+            Nahi
+          </button>
+        </div>
+      </div>
+
+      <div id="chips-container" class="chips-container hidden"></div>
+
+      <footer class="main-footer">
+        <button type="button" id="open-keypad-btn" class="footer-link-muted">
+          Keypad
+        </button>
+        <button type="button" id="open-dashboard-btn" class="dashboard-link" tabindex="6">
+          Dashboard &gt;
+        </button>
+      </footer>
+    </section>
+
+    <!-- SCREEN 3: DASHBOARD -->
+    <section id="screen-dashboard" class="screen hidden" aria-label="Dashboard">
+      <header class="dash-header">
+        <button type="button" id="dash-back-btn" class="text-link">&lt; Back</button>
+        <h2 id="dash-title-text" class="dash-title">Dashboard</h2>
+        <button type="button" id="dash-logout-btn" class="logout-btn" aria-label="Logout" title="Logout">&#x2715;</button>
+      </header>
+
+      <div class="dash-toggle-row">
+        <button type="button" id="toggle-today-btn" class="toggle-pill">Aaj</button>
+        <button type="button" id="toggle-month-btn" class="toggle-pill active">Last 30 din</button>
+      </div>
+      <p id="dash-period-note" class="dash-period-note">"This month" = last 30 days</p>
+
+      <div class="summary-tiles">
+        <div class="tile">
+          <span id="dash-tile-kamai" class="tile-label">Kamai</span>
+          <span id="dash-kamai" class="tile-value">0</span>
+        </div>
+        <div class="tile">
+          <span id="dash-tile-kharcha" class="tile-label">Kharcha</span>
+          <span id="dash-kharcha" class="tile-value">0</span>
+        </div>
+        <div class="tile tile-munafa">
+          <span id="dash-tile-munafa" class="tile-label">Munafa</span>
+          <span id="dash-munafa" class="tile-value">0</span>
+        </div>
+      </div>
+
+      <div class="dash-section">
+        <h3 id="dash-avg-title" class="dash-section-title">Average profit per route</h3>
+        <div id="route-bars" class="route-bars"></div>
+      </div>
+
+      <div id="dash-pending-box" class="pending-box">
+        Pending Rs <span id="dash-pending-total">0</span> (not in profit)
+      </div>
+
+      <div class="dash-section">
+        <h3 id="dash-trips-title" class="dash-section-title">Trips</h3>
+        <div id="trips-list" class="trips-list"></div>
+      </div>
+
+      <div class="dash-footer">
+        <button type="button" id="reset-demo-btn" class="reset-link">Reset demo data</button>
+      </div>
+
+      <div id="reset-confirm-bar" class="reset-confirm-bar hidden">
+        <span id="reset-prompt-text">Restore 20 demo trips?</span>
+        <div class="reset-confirm-actions">
+          <button type="button" id="reset-yes-btn" class="btn-small btn-haan">Haan</button>
+          <button type="button" id="reset-no-btn" class="btn-small btn-nahi">Nahi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 4: TAP KEYPAD FALLBACK -->
+    <section id="screen-keypad" class="screen hidden" aria-label="Tap keypad">
+      <header class="keypad-header">
+        <h2 id="keypad-title-text" class="keypad-title">Tap to enter</h2>
+        <p id="keypad-reason" class="keypad-reason">Awaaz saaf nahi aayi</p>
+      </header>
+
+      <div id="keypad-categories" class="keypad-categories">
+        <button type="button" id="keypad-cat-diesel" class="cat-chip active" data-cat="diesel">Diesel</button>
+        <button type="button" id="keypad-cat-toll" class="cat-chip" data-cat="toll">Toll</button>
+        <button type="button" id="keypad-cat-parking" class="cat-chip" data-cat="parking">Parking</button>
+        <button type="button" id="keypad-cat-bhada" class="cat-chip" data-cat="bhada">Bhada</button>
+      </div>
+
+      <div class="keypad-display" aria-live="polite">
+        <span id="keypad-amount-display">Rs 0</span>
+      </div>
+
+      <div class="keypad-grid">
+        <button type="button" class="key-btn" data-key="1">1</button>
+        <button type="button" class="key-btn" data-key="2">2</button>
+        <button type="button" class="key-btn" data-key="3">3</button>
+        <button type="button" class="key-btn" data-key="4">4</button>
+        <button type="button" class="key-btn" data-key="5">5</button>
+        <button type="button" class="key-btn" data-key="6">6</button>
+        <button type="button" class="key-btn" data-key="7">7</button>
+        <button type="button" class="key-btn" data-key="8">8</button>
+        <button type="button" class="key-btn" data-key="9">9</button>
+        <button type="button" class="key-btn" data-key="back" aria-label="Backspace">&lt;</button>
+        <button type="button" class="key-btn" data-key="0">0</button>
+        <button type="button" class="key-btn" data-key="00">00</button>
+      </div>
+
+      <div class="keypad-actions">
+        <button type="button" id="keypad-save-btn" class="btn btn-primary">Save</button>
+        <button type="button" id="keypad-back-btn" class="back-voice-link">Back to voice</button>
+      </div>
+    </section>
+
+    <!-- TOAST -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <!-- AUTH OVERLAY (shown over everything when not logged in) -->
+  <div id="auth-overlay" class="auth-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="auth-heading">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <h1 class="brand-title">Apna Hisaab</h1>
+        <p class="tagline" lang="hi">आप बस बोलिए, हिसाब हम रखेंगे।</p>
+      </div>
+
+      <div id="auth-tabs" class="auth-tabs">
+        <button type="button" id="tab-login-btn" class="auth-tab active">Login</button>
+        <button type="button" id="tab-register-btn" class="auth-tab">Register</button>
+      </div>
+
+      <!-- LOGIN FORM -->
+      <form id="login-form" class="auth-form" novalidate>
+        <h2 id="auth-heading" class="auth-form-title">Welcome back</h2>
+        <div class="form-group">
+          <label class="form-label" for="login-username">Username</label>
+          <input
+            id="login-username"
+            class="text-input auth-input"
+            type="text"
+            autocomplete="username"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="yourname"
+            required
+          >
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Password</label>
+          <input
+            id="login-password"
+            class="text-input auth-input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="••••••"
+            required
+          >
+        </div>
+        <p id="login-error" class="auth-error hidden"></p>
+        <button type="submit" class="btn btn-primary auth-submit">
+          <span id="login-btn-label">Login</span>
+          <span id="login-spinner" class="btn-spinner hidden"></span>
+        </button>
+      </form>
+
+      <!-- REGISTER FORM -->
+      <form id="register-form" class="auth-form hidden" novalidate>
+        <h2 class="auth-form-title">Create account</h2>
+        <p class="auth-form-sub">Your data stays private to you.</p>
+        <div class="form-group">
+          <label class="form-label" for="reg-username">Username</label>
+          <input
+            id="reg-username"
+            class="text-input auth-input"
+            type="text"
+            autocomplete="username"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
+            placeholder="yourname (min 3 chars)"
+            required
+          >
+          <p class="form-hint">Letters, numbers, _ and - only</p>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-password">Password</label>
+          <input
+            id="reg-password"
+            class="text-input auth-input"
+            type="password"
+            autocomplete="new-password"
+            placeholder="min 4 characters"
+            required
+          >
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="reg-confirm">Confirm Password</label>
+          <input
+            id="reg-confirm"
+            class="text-input auth-input"
+            type="password"
+            autocomplete="new-password"
+            placeholder="repeat password"
+            required
+          >
+        </div>
+        <p id="register-error" class="auth-error hidden"></p>
+        <button type="submit" class="btn btn-primary auth-submit">
+          <span id="register-btn-label">Create Account</span>
+          <span id="register-spinner" class="btn-spinner hidden"></span>
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <script src="/store.js"></script>
+  <script src="/i18n.js"></script>
+  <script src="/auth.js"></script>
+  <script src="/parser.js"></script>
+  <script src="/replies.js"></script>
+  <script src="/dashboard.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
