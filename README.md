@@ -2,7 +2,14 @@
 
 > *Aap bas boliye, hisaab hum rakhenge.* (आप बस बोलिए, हिसाब हम रखेंगे।)
 
-Apna Hisaab is a voice-first accounting prototype built for Indian commercial drivers and small fleet owners to log trip income, diesel, toll, parking, and pending amounts in natural Hindi, Hinglish, or English. It runs out of the box with zero API keys or external dependencies, confirming numbers aloud and on a high-contrast black-and-yellow screen before saving locally.
+Apna Hisaab is a voice-first accounting prototype built for Indian commercial drivers and small fleet owners to log trip income, diesel, toll, parking, and pending amounts in natural Hindi, Hinglish, English, Marathi, Kannada, and other Indian languages. Styled like a handwritten *khata* (ruled-paper ledger book), it runs out of the box with zero API keys or external dependencies, and includes per-user password-protected accounts with persistent server-side storage.
+
+## Key Features
+
+- **Handwritten *Khata* Notebook UI**: Ruled-paper aesthetic with hand-drawn borders, handwritten typography, and ink-coded accounting (green for income, red for expenses, light-blue pen for profit).
+- **Per-User Accounts & Data Isolation**: Register/login with salted HMAC-SHA256 password hashing, 7-day HTTP-only sessions, namespaced `localStorage`, and persistent server-side JSON storage (`./data` mounted in Docker).
+- **Multi-Language Support**: Full UI & voice-reply localization for Hindi, English, Hinglish, Marathi, Kannada, Tamil, Telugu, Gujarati, Bengali, Punjabi, Malayalam, and more.
+- **Wispr Flow Integration**: Designed around Wispr Flow dictation into the `Bolo` box with automatic submission, plus a tactile Tap Keypad fallback.
 
 ## Run it
 
@@ -63,14 +70,15 @@ apna-hisaab/
 ├── .env.example         # every variable, placeholder values only
 ├── package.json         # name, "start" script, NO dependencies
 ├── README.md            # how to run, demo script, env variables
-├── server.js            # static server + /api/health + /api/config + /api/parse
+├── server.js            # static server + auth (/api/register, /api/login, /api/me, /api/data) + /api/parse
 └── public/
-    ├── index.html       # language, main, dashboard, keypad screens & setup card
-    ├── style.css        # black and yellow high-contrast design system
-    ├── app.js           # main screen, state machine, voice & Flow input
+    ├── index.html       # auth overlay, language, main, dashboard, keypad & Wispr setup
+    ├── style.css        # handwritten khata notebook design system
+    ├── auth.js          # client-side login/register & session controller
+    ├── app.js           # main screen, state machine, Wispr Flow & keypad wiring
     ├── i18n.js          # localized UI strings and reply packs across languages
     ├── parser.js        # rule-based parser (numbers, keywords, route, intents)
-    ├── store.js         # localStorage, 20 demo trips, calculations
-    ├── replies.js       # Hinglish & English templates, SpeechSynthesis output
+    ├── store.js         # per-user namespaced localStorage + server sync
+    ├── replies.js       # localized reply templates & SpeechSynthesis output
     └── dashboard.js     # dashboard screen rendering
 ```

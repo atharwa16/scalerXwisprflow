@@ -127,7 +127,6 @@
     $('setup-step-3').innerHTML = t('setupStep3');
     $('setup-alt-text').textContent = t('setupAlt');
     $('setup-done-btn').textContent = t('setupDoneBtn');
-    $('setup-skip-btn').textContent = t('setupSkipBtn');
 
     // Main screen
     $('smart-mode-badge').textContent = t('smartBadge');
@@ -1048,7 +1047,102 @@
     activeTrip = trip;
   }
 
-  // SpeechRecognition wiring
+  // SpeechRecognition + Web Audio reactive mic level
+  var micAudioCtx = null;
+  var micAnalyser = null;
+  var micStream = null;
+  var micRafId = null;
+
+  function startMicVisualizer() {
+    if (!global.navigator || !global.navigator.mediaDevices || !global.navigator.mediaDevices.getUserMedia) {
+      return;
+    }
+    var AudioCtx = global.AudioContext || global.webkitAudioContext;
+    if (!AudioCtx) return;
+
+    // Create AudioContext synchronously inside user gesture so browser doesn't suspend it
+    try {
+      micAudioCtx = new AudioCtx();
+      if (micAudioCtx.state === 'suspended') {
+        micAudioCtx.resume().catch(function () {});
+      }
+    } catch (_err) {
+      return;
+    }
+
+    global.navigator.mediaDevices.getUserMedia({ audio: true })
+      .then(function (stream) {
+        if (!isListening || !micAudioCtx) {
+          stream.getTracks().forEach(function (t) { t.stop(); });
+          return;
+        }
+        micStream = stream;
+        if (micAudioCtx.state === 'suspended') {
+          micAudioCtx.resume().catch(function () {});
+        }
+        var source = micAudioCtx.createMediaStreamSource(stream);
+        micAnalyser = micAudioCtx.createAnalyser();
+        micAnalyser.fftSize = 256;
+        micAnalyser.smoothingTimeConstant = 0.5;
+        source.connect(micAnalyser);
+
+        var dataArray = new Uint8Array(micAnalyser.fftSize);
+        var btn = $('mic-btn');
+
+        function tick() {
+          if (!isListening || !micAnalyser) return;
+          micAnalyser.getByteTimeDomainData(dataArray);
+          var sumSq = 0;
+          for (var i = 0; i < dataArray.length; i++) {
+            var v = (dataArray[i] - 128) / 128;
+            sumSq += v * v;
+          }
+          var rms = Math.sqrt(sumSq / dataArray.length);
+          var level = Math.min(1, Math.max(0, (rms - 0.01) * 5));
+          if (btn) btn.style.setProperty('--mic-level', level.toFixed(3));
+          micRafId = global.requestAnimationFrame(tick);
+        }
+        tick();
+      })
+      .catch(function () {
+        // Graceful fallback
+      });
+  }
+
+  function stopMicVisualizer() {
+    if (micRafId) {
+      global.cancelAnimationFrame(micRafId);
+      micRafId = null;
+    }
+    if (micStream) {
+      micStream.getTracks().forEach(function (t) { t.stop(); });
+      micStream = null;
+    }
+    if (micAudioCtx) {
+      try { micAudioCtx.close(); } catch (_err) {}
+      micAudioCtx = null;
+    }
+    micAnalyser = null;
+    var btn = $('mic-btn');
+    if (btn) btn.style.setProperty('--mic-level', '0');
+  }
+
+  var wisprPromptedThisSession = false;
+
+  function isWisprDetected() {
+    try {
+      return global.localStorage.getItem('ah_wispr_detected') === '1';
+    } catch (_e) {
+      return false;
+    }
+  }
+
+  function markWisprDetected() {
+    try {
+      global.localStorage.setItem('ah_wispr_detected', '1');
+    } catch (_e) {}
+  }
+
   function clearSilenceTimers() {
     if (silencePromptTimer) {
       clearTimeout(silencePromptTimer);
@@ -1084,6 +1178,7 @@
     recognition.onstart = function () {
       isListening = true;
       setMicState('listening');
+      startMicVisualizer();
       clearSilenceTimers();
       silencePromptTimer = setTimeout(function () {
         if (isListening) {
@@ -1121,6 +1216,7 @@
     recognition.onerror = function (event) {
       clearSilenceTimers();
       isListening = false;
+      stopMicVisualizer();
       var errType = event && event.error;
       if (errType === 'not-allowed' || errType === 'service-not-allowed') {
         var deniedMsg = global.AHReplies.format('mic_denied', {}, currentLang);
@@ -1147,6 +1243,7 @@
     recognition.onend = function () {
       clearSilenceTimers();
       isListening = false;
+      stopMicVisualizer();
       if (finalTranscript.trim()) {
         submitText(finalTranscript.trim());
       } else {
@@ -1251,8 +1348,10 @@
       renderOtherLanguages(ev.target.value);
     });
 
-    $('setup-done-btn').addEventListener('click', dismissSetupCard);
-    $('setup-skip-btn').addEventListener('click', dismissSetupCard);
+    $('setup-done-btn').addEventListener('click', function () {
+      markWisprDetected();
+      dismissSetupCard();
+    });
 
     $('lang-chip-btn').addEventListener('click', function () {
       $('lang-other-panel').classList.add('hidden');
@@ -1267,6 +1366,7 @@
       prevBoloLen = val.length;
 
       if (delta >= 6) {
+        markWisprDetected();
         if (dictationTimer) clearTimeout(dictationTimer);
         dictationTimer = setTimeout(function () {
           if (boloInput.value.trim()) {
@@ -1291,7 +1391,25 @@
     });
 
     $('mic-btn').addEventListener('click', function () {
-      startListening();
+      if (!isWisprDetected()) {
+        setReply('Wispr Flow not detected. Download Wispr Flow to dictate hands-free.');
+        showChips([
+          { label: 'Download Wispr Flow', value: 'download_wispr' },
+          { label: 'I have Wispr Flow', value: 'have_wispr' }
+        ], function (item) {
+          clearChips();
+          if (item.value === 'download_wispr') {
+            global.open('https://wisprflow.ai/download', '_blank', 'noopener,noreferrer');
+          } else {
+            markWisprDetected();
+            setReply('Hold your Wispr Flow key and speak into the Bolo box.');
+            focusBolo();
+          }
+        });
+        return;
+      }
+      setReply('Hold your Wispr Flow key and speak into the Bolo box.');
+      focusBolo();
     });
 
     $('haan-btn').addEventListener('click', handleConfirmYes);

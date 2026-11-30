@@ -204,10 +204,10 @@
 
   function ensureDemoSeeded() {
     if (readStorage(key(BASE_KEYS.TRIPS)) === null) {
-      writeJson(key(BASE_KEYS.TRIPS), buildDemoTrips());
+      writeJson(key(BASE_KEYS.TRIPS), currentUser ? [] : buildDemoTrips());
     }
     if (readStorage(key(BASE_KEYS.PENDING)) === null) {
-      writeJson(key(BASE_KEYS.PENDING), buildDemoPending());
+      writeJson(key(BASE_KEYS.PENDING), currentUser ? [] : buildDemoPending());
     }
   }
 
