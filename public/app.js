@@ -231,17 +231,31 @@
     textEl.textContent = text;
     box.classList.remove('hidden');
 
+    // Color palette for metric tiles: index 0=Income(green), 1=Expense(red), 2=Profit(blue/purple)
+    var TILE_COLORS = ['#15803D', '#B91C1C', '#1D4ED8'];
+    var TILE_BG    = ['#DCFCE7', '#FEE2E2', '#DBEAFE'];
+
     if (metrics && metrics.length) {
       metricsEl.innerHTML = '';
-      metrics.forEach(function (m) {
+      metrics.forEach(function (m, idx) {
+        var col = TILE_COLORS[idx % TILE_COLORS.length];
+        var bg  = TILE_BG[idx % TILE_BG.length];
+
         var tile = document.createElement('div');
         tile.className = 'reply-metric-tile';
+        // Inline styles guarantee visibility regardless of CSS theme
+        tile.style.cssText = 'background:' + bg + ' !important;border:2px solid ' + col + ';border-radius:10px;padding:8px;text-align:center;';
+
         var lbl = document.createElement('span');
         lbl.className = 'reply-metric-label';
         lbl.textContent = m.label;
+        lbl.style.cssText = 'display:block;font-size:13px;color:#374151;font-weight:600;';
+
         var val = document.createElement('span');
         val.className = 'reply-metric-val';
         val.textContent = m.value;
+        val.style.cssText = 'display:block;font-size:18px;font-weight:800;color:' + col + ';margin-top:2px;';
+
         tile.appendChild(lbl);
         tile.appendChild(val);
         metricsEl.appendChild(tile);
