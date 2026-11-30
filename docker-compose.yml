@@ -2,11 +2,11 @@ services:
   app:
     build: .
     ports:
-      - "3000:3000"
+      - "8501:8501"
     volumes:
       - ./data:/app/data
     environment:
-      - PORT=3000
+      - PORT=8501
       - LLM_API_KEY=${LLM_API_KEY:-}
       - LLM_API_URL=${LLM_API_URL:-}
       - LLM_MODEL=${LLM_MODEL:-}

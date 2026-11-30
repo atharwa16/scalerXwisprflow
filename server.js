@@ -382,6 +382,7 @@ async function handleRequest(req, res) {
 }
 
 const server = http.createServer((req, res) => handleRequest(req, res));
+
 server.listen(PORT, HOST, () => {
-  console.log(`Apna Hisaab running at http://${HOST}:${PORT}`);
+  console.log(`Apna Hisaab running at http://localhost:${PORT}`);
 });
