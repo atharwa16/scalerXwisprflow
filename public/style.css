@@ -2048,3 +2048,20 @@ body {
   background: #BAE6FD !important;
   color: #1A1A1A !important;
 }
+
+
+/* Fix .reply-metric-tile contrast inside reply-box */
+.reply-metric-tile {
+  background: #FAF8F2 !important;
+  border: 1.5px solid #1A1A1A !important;
+  border-radius: 10px !important;
+}
+
+.reply-metric-label {
+  color: #52525B !important;
+}
+
+.reply-metric-val {
+  color: #1A1A1A !important;
+  font-weight: 700 !important;
+}
